@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { POSITIONS } from '../data/positions.js';
 import { clamp } from './random.js';
+import { AGE_RANKS } from '../data/age-ranks.js';
 
 export function careerScore(s, config = CONFIG) {
   const c = config.ranking;
@@ -8,18 +9,36 @@ export function careerScore(s, config = CONFIG) {
   const accumulated = s.seasons.reduce((total, y) => total + (c.appearance[y.category] || 0) * (y.appearances + y.starts * .25 + y.appearances * y.performance * c.contribution), 0);
   return Math.round(arrival + accumulated + (s.firstPro ? c.proBonus : 0) + s.caps * c.capPoints);
 }
-export function careerRank(score, config = CONFIG) {
-  const anchors = config.ranking.percentiles;
-  let fraction = anchors.at(-1)[1];
-  if (score <= anchors[0][0]) fraction = anchors[0][1];
-  else for (let i = 1; i < anchors.length; i++) {
+// Log-linear interpolation over [score, fraction] anchors sorted by score.
+function fractionAt(anchors, score) {
+  if (score <= anchors[0][0]) return anchors[0][1];
+  for (let i = 1; i < anchors.length; i++) {
     if (score <= anchors[i][0]) {
       const [a, p] = anchors[i - 1], [b, q] = anchors[i];
       const t = (score - a) / (b - a);
-      fraction = Math.exp(Math.log(p) * (1 - t) + Math.log(q) * t); break;
+      return Math.exp(Math.log(p) * (1 - t) + Math.log(q) * t);
     }
   }
-  return clamp(Math.round(config.ranking.cohort * fraction), 1, config.ranking.cohort);
+  return anchors.at(-1)[1];
+}
+const toRank = (fraction, config) => clamp(Math.round(config.ranking.cohort * fraction) + 1, 1, config.ranking.cohort);
+/** Lifetime rank: the finished career against the cohort's finished careers (result card). */
+export function careerRank(score, config = CONFIG) {
+  return clamp(Math.round(config.ranking.cohort * fractionAt(config.ranking.percentiles, score)), 1, config.ranking.cohort);
+}
+/** Career score counting only seasons played up to and including `age`. */
+export function careerScoreAt(s, age, config = CONFIG) {
+  const seasons = s.seasons.filter(y => y.age <= age);
+  return careerScore({ seasons, firstPro: s.firstPro?.age <= age ? s.firstPro : null, caps: seasons.reduce((t, y) => t + (y.caps || 0), 0) }, config);
+}
+/** In-play rank: the career so far against the simulated cohort at the same age. Null before the first season. */
+export function currentRank(s, config = CONFIG, table = AGE_RANKS) {
+  const age = s.seasons.at(-1)?.age;
+  if (age == null) return null;
+  const ages = Object.keys(table).map(Number);
+  if (!ages.length) return null;
+  const anchors = table[clamp(age, Math.min(...ages), Math.max(...ages))];
+  return toRank(fractionAt(anchors, careerScore(s, config)), config);
 }
 export function resultOf(s, config = CONFIG) {
   const totalKeys = [...new Set(['appearances','starts','goals','assists','duels','cleanSheets', ...POSITIONS[s.position].stats.map(([id]) => id)])];

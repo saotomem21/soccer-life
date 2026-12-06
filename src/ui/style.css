@@ -197,6 +197,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .total-delta.go { animation: delta 1.6s ease-out both; }
 @keyframes delta { 15% { opacity: 1; transform: translateY(-4px); } 75% { opacity: 1; } to { opacity: 0; transform: translateY(-12px); } }
 .total-rank { text-align: right; }
+.rank-k > span { display: block; white-space: nowrap; line-height: 1.35; }
+.rank-k > span:first-child { color: var(--gold); }
 .total-rank b { display: block; font-family: var(--num); font-weight: 700; font-size: clamp(24px, 7.5cqw, 32px); line-height: 1; color: var(--gold); text-shadow: 0 0 14px #ffc93c55; white-space: nowrap; }
 .total-rank b small { font-family: var(--sans); font-size: 13px; margin-left: 1px; }
 .spin { position: relative; width: clamp(104px, 32cqw, 132px); aspect-ratio: 1; border-radius: 50%; margin-bottom: 2px; filter: drop-shadow(0 8px 18px #e3261b66); transition: transform .08s, filter .2s; }

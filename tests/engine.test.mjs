@@ -6,7 +6,7 @@ import { POSITIONS } from '../src/data/positions.js';
 import { createLife, advanceYear, finishTournament, chooseOffer, beginPro, advanceProYear, resultOf, scoutRating } from '../src/core/engine.js';
 import { grow } from '../src/core/growth.js';
 import { generateOffers } from '../src/core/pathways.js';
-import { careerScore, careerRank } from '../src/core/ranking.js';
+import { careerScore, careerRank, careerScoreAt, currentRank } from '../src/core/ranking.js';
 
 function atDecision(age=18, seed=3, config=CONFIG) {
   let s=createLife({seed},config);
@@ -178,6 +178,18 @@ test('long J2 career can outrank minimal J1 appearances',()=>{
   const long=careerScore(make('J2',10,30)),short=careerScore(make('J1',1,2));
   assert.ok(long>short);assert.ok(careerRank(long)<careerRank(short));
   for(let score=0;score<=25000;score+=100)assert.ok(careerRank(score)>=1&&careerRank(score)<=CONFIG.ranking.cohort);
+});
+test('in-play rank compares against the same-age cohort, not finished careers',()=>{
+  let s=createLife({seed:11});
+  assert.equal(currentRank(s),null);
+  const ranks=[];
+  while(s.phase==='playing'&&s.age<12){s=advanceYear(s).state;ranks.push(currentRank(s));}
+  for(const r of ranks)assert.ok(r>=1&&r<=CONFIG.ranking.cohort);
+  // A typical child sits mid-pack rather than near last place on the lifetime scale.
+  assert.ok(ranks.at(-1)<CONFIG.ranking.cohort*.95,`rank ${ranks.at(-1)}`);
+  assert.ok(ranks.at(-1)<resultOf(s).rank);
+  assert.equal(careerScoreAt(s,s.age),careerScore(s));
+  assert.equal(careerScoreAt(s,6),0);
 });
 test('results expose neither latent talent nor ability aptitude values',()=>{
   const s=chooseOffer(atDecision(),'retire'),r=resultOf(s),serialized=JSON.stringify(r);

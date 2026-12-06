@@ -5,7 +5,7 @@ import { seedNumber, random, integer, weighted, pick, clamp } from './random.js'
 import { grow } from './growth.js';
 import { abilityRating, playSeason, playTournament, scoutRating } from './matches.js';
 import { generateOffers } from './pathways.js';
-export { resultOf } from './ranking.js';
+export { resultOf, currentRank } from './ranking.js';
 export { abilityRating, scoutRating } from './matches.js';
 
 export function createLife({ name = '青空 ハル', position = 'MF', seed = Date.now() } = {}, config = CONFIG) {

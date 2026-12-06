@@ -1,6 +1,6 @@
 import { CONFIG } from '../core/config.js';
 import { POSITIONS } from '../data/positions.js';
-import { createLife, advanceYear, finishTournament, chooseOffer, beginPro, advanceProYear, yearLabel, abilityRating, scoutRating, resultOf } from '../core/engine.js';
+import { createLife, advanceYear, finishTournament, chooseOffer, beginPro, advanceProYear, yearLabel, abilityRating, scoutRating, resultOf, currentRank as rankNow } from '../core/engine.js';
 import { StadiumAudio } from './audio.js';
 import { createCardPNG, shareURL, titleParts, cardTier } from './card.js';
 import { createFx, GOLDS, RAINBOW } from './fx.js';
@@ -189,7 +189,8 @@ function tickerHTML(season) {
   const stats = POSITIONS[life.position].stats;
   return `<p>${esc(displayYear(season.age))} <b>${season.appearances}</b>/${season.games}試合 · ${stats.map(([id, label]) => `<b>${fmt(season[id])}</b>${label}`).join(' ')}</p>`;
 }
-function currentRank() { try { return resultOf(life).rank; } catch { return COHORT; } }
+function currentRank() { try { return rankNow(life); } catch { return null; } }
+const rankHTML = rank => rank == null ? '―<small>位</small>' : `${fmt(rank)}<small>位</small>`;
 function renderGame() {
   const age = life.age + 1, prev = lastEvent?.growth;
   const [roleText, roleKind] = roleChip(), bias = POSITIONS[life.position].bias;
@@ -205,7 +206,7 @@ function renderGame() {
     <div class="ticker" id="season-box">${tickerHTML(life.seasons.at(-1))}<button class="text-button" id="history-button">歩み</button></div>
     <footer class="console"><div class="total"><span class="k">総合</span><b class="total-num"><span id="total-num">${Math.round(abilityRating(life))}</span><i class="total-delta" id="total-delta"></i></b></div>
       <button class="spin" id="spin-button" aria-label="1年を回す" ${busy ? 'disabled' : ''}>${medalSVG()}</button>
-      <div class="total-rank"><span class="rank-k">同世代 ${fmt(COHORT)}人中</span><b id="rank-num">${fmt(currentRank())}<small>位</small></b></div></footer></section>`;
+      <div class="total-rank"><span class="rank-k"><span>いまの順位</span><span>同世代 ${fmt(COHORT)}人中</span></span><b id="rank-num">${rankHTML(currentRank())}</b></div></footer></section>`;
   sizeReels();
   $('#spin-button').onclick = spin;
   $('#history-button').onclick = showHistory;
@@ -368,7 +369,7 @@ async function spin() {
     countUp($('#total-num'), beforeRating, afterRating);
     const delta = $('#total-delta'); delta.textContent = diff > 0 ? `+${diff}` : ''; if (diff > 0) retrigger(delta, 'go');
     const rank = currentRank(), rankEl = $('#rank-num');
-    rankEl.innerHTML = `${fmt(rank)}<small>位</small>`; if (rank < beforeRank) retrigger(rankEl, 'up');
+    rankEl.innerHTML = rankHTML(rank); if (rank != null && beforeRank != null && rank < beforeRank) retrigger(rankEl, 'up');
     $('#season-box p').outerHTML = tickerHTML(rolled.event.season);
     const [roleText, roleKind] = roleChip(), chip = $('#role-chip'); chip.textContent = roleText; chip.dataset.kind = roleKind;
     const seasons = life.seasons, newTeam = seasons.at(-2)?.team !== seasons.at(-1)?.team;
@@ -575,7 +576,7 @@ function renderResult() {
       <div class="card-art" aria-hidden="true">${jerseySVG(profile.number, r.position)}</div><div class="card-holo" aria-hidden="true"></div>
       <div class="card-top"><span>サッカー人生スロット</span><span class="card-tier">${tier.toUpperCase()}</span><span class="card-life">${lives()}回目の人生</span></div>
       <div class="card-hero">${emblemSVG(tier)}<div><h2 class="card-title">${titleParts(r.title).map(esc).join('<br>')}</h2><p class="card-name"><span>${esc(r.name)}</span><span>${r.position}</span></p></div></div>
-      <div class="card-score"><div class="cs"><span>総合</span><b>${Math.round(abilityRating(life))}</b></div><div class="cs cs-rank"><span>同世代 ${fmt(r.cohort)}人中 · ゲーム内推定</span><b>${fmt(r.rank)}<small>位</small></b></div></div>
+      <div class="card-score"><div class="cs"><span>総合</span><b>${Math.round(abilityRating(life))}</b></div><div class="cs cs-rank"><span>生涯 · 同世代${fmt(r.cohort)}人中（推定）</span><b>${fmt(r.rank)}<small>位</small></b></div></div>
       <div class="card-mid">${radarSVG(profile.abilities, r.abilities, accent)}<ul class="card-abil">${profile.abilities.map(a => `<li><span>${esc(shortLabel(a))}</span><b class="g-${gradeOf(r.abilities[a.id])}">${gradeOf(r.abilities[a.id])}</b><em>${Math.round(r.abilities[a.id])}</em></li>`).join('')}</ul></div>
       <ol class="card-hist">${hist.map(p => `<li class="${p.kind === 'pro' ? 'pro' : ''}"><time>${p.age}歳</time><span>${esc(p.text)}</span></li>`).join('')}</ol>
       <div class="card-stat">${stats.map(([key, label]) => `<div><b>${fmt(r.totals[key])}</b><span>${label}</span></div>`).join('')}</div>
@@ -589,7 +590,7 @@ function renderResult() {
       <p>プロ通算 ${r.proTotals.appearances}試合 / ${profile.stats.map(([id, label]) => `${r.proTotals[id]}${label}`).join(' · ')}</p>
       <div class="career-table-wrap"><table><thead><tr><th>年齢</th><th>所属・カテゴリ</th><th>出場</th>${profile.stats.map(([, label]) => `<th>${label}</th>`).join('')}</tr></thead><tbody>${r.seasons.map(y => `<tr><td>${y.age}</td><td>${esc(y.team)}<br>${y.category} · ${y.contract === 'pro' ? 'プロ' : 'アマ'}</td><td>${y.appearances}</td>${profile.stats.map(([id]) => `<td>${y[id]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       ${r.tournaments.map(t => `<p>${t.age}歳：${esc(t.teamResult)}<br>${esc(t.personalText)}</p>`).join('')}
-      <p>年間成績と大会成績は別集計です。順位は架空の同世代との推定比較です。<br>再現用シード：${life.seed}</p></details><div class="res-foot"></div></section>`;
+      <p>年間成績と大会成績は別集計です。プレイ中の順位は同じ年齢時点の同世代との比較、結果の順位は引退までの生涯での比較です。どちらも架空の同世代との推定です。<br>再現用シード：${life.seed}</p></details><div class="res-foot"></div></section>`;
   audio.cardIn(tier);
   setTimeout(() => {
     const card = $('#result-card'); if (!card) return;

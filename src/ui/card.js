@@ -1,7 +1,7 @@
 import { POSITIONS } from '../data/positions.js';
 export function shareText(r) {
   const stats = POSITIONS[r.position].stats;
-  return `私のサッカー人生は「${r.title}」。${r.name} / ${r.position} / ${r.age}歳で引退。最高到達 ${r.highest}、通算${r.totals.appearances}試合・${r.totals[stats[0][0]]}${stats[0][1]}。同世代${r.cohort.toLocaleString()}人中${r.rank.toLocaleString()}位（ゲーム内推定）。 #サッカー人生スロット`;
+  return `私のサッカー人生は「${r.title}」。${r.name} / ${r.position} / ${r.age}歳で引退。最高到達 ${r.highest}、通算${r.totals.appearances}試合・${r.totals[stats[0][0]]}${stats[0][1]}。同世代${r.cohort.toLocaleString()}人中${r.rank.toLocaleString()}位（生涯・ゲーム内推定）。 #サッカー人生スロット`;
 }
 export const shareURL = r => `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText(r))}`;
 
@@ -90,7 +90,7 @@ export async function createCardPNG(r) {
   round(84, y, 260, 140, 18); c.fillStyle = '#00000066'; c.fill();
   round(364, y, 632, 140, 18); c.fill();
   write('総合', 108, y + 40, 24, '#b9c3e6', 800); write(r.rating ?? '', 108, y + 120, 84, '#fff', 700, num);
-  write(`同世代 ${r.cohort.toLocaleString()}人中 · ゲーム内推定`, 388, y + 40, 24, '#b9c3e6', 800);
+  write(`生涯 · 同世代 ${r.cohort.toLocaleString()}人中 · ゲーム内推定`, 388, y + 40, 24, '#b9c3e6', 800);
   write(r.rank.toLocaleString(), 388, y + 120, 84, '#ffc93c', 700, num); c.font = `700 84px ${num}`;
   write('位', 398 + c.measureText(r.rank.toLocaleString()).width, y + 118, 34, '#ffc93c', 900);
   y += 180;
