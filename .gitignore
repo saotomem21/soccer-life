@@ -3,3 +3,4 @@ qa/*.png
 qa/*.json
 !qa/browser-report.json
 .DS_Store
+.claude/

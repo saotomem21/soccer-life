@@ -8,8 +8,8 @@
       "png": {
         "file": "mobile-result-card.png",
         "width": 1080,
-        "height": 1550,
-        "bytes": 1081598
+        "height": 1654,
+        "bytes": 754860
       },
       "audioStates": [
         "running"
@@ -29,8 +29,8 @@
       "png": {
         "file": "university-pro-card.png",
         "width": 1080,
-        "height": 1550,
-        "bytes": 1103608
+        "height": 1670,
+        "bytes": 779779
       }
     },
     {
@@ -47,8 +47,8 @@
       "png": {
         "file": "jfl-first-pro-card.png",
         "width": 1080,
-        "height": 1550,
-        "bytes": 1116004
+        "height": 1670,
+        "bytes": 784976
       }
     },
     {
@@ -75,7 +75,7 @@
     {
       "route": "320px幅・通常速度リール",
       "viewport": "320×740",
-      "spinMilliseconds": 1313
+      "spinMilliseconds": 1549
     },
     {
       "route": "デスクトップ・遊び方ダイアログ",

@@ -89,7 +89,7 @@ try {
         const id = school === 'local' ? 'local' : ['youth', 'elite', 'local'].find(id => s.offers.some(o => o.id === id));
         assert.ok(s.offers.find(o => o.id === 'local'));
         assert.ok(s.offers.every(o => o.outlook));
-        await page.locator(`[data-offer="${id}"]`).click();
+        await page.locator(`[data-offer="${id}"]`).click(); await page.locator('#offer-confirm').click();
       } else throw new Error(`Unexpected phase at ${s.age}: ${s.phase}`);
     }
     throw new Error(`Did not reach decision at age ${age}`);
@@ -112,7 +112,7 @@ try {
     return { file, width: png.readUInt32BE(16), height: png.readUInt32BE(20), bytes: png.length };
   }
   async function finishAutomatic(page, expectedCategory = null) {
-    await page.locator('[data-offer="pro"]').click();
+    await page.locator('[data-offer="pro"]').click(); await page.locator('#offer-confirm').click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('soccer-life:v1'))?.phase === 'contract');
     const contract = await state(page);
     assert.equal(contract.phase, 'contract');
@@ -144,7 +144,7 @@ try {
     assert.deepEqual(await state(page), checkpoint, 'Reload must preserve the exact draw and progress');
     await untilDecision(page, 18, 'local');
     await shot(page, 'mobile-offers');
-    await page.locator('[data-offer="retire"]').click();
+    await page.locator('[data-offer="retire"]').click(); await page.locator('#offer-confirm').click();
     await visible(page, '#result-card');
     const s = await state(page);
     assert.equal(s.age, 18); assert.equal(s.seasons.length, 12); assert.equal(s.tournaments.length, 3);
@@ -175,7 +175,7 @@ try {
     const { page, context } = await newGame(775, 'MF', '大学から再挑戦');
     await untilDecision(page, 18);
     assert.equal((await state(page)).route, 'local');
-    await page.locator('[data-offer="university"]').click();
+    await page.locator('[data-offer="university"]').click(); await page.locator('#offer-confirm').click();
     await untilDecision(page, 22);
     const before = await state(page);
     assert.equal(before.route, 'university');
@@ -196,7 +196,7 @@ try {
     await untilDecision(page, 18);
     const at18 = await state(page);
     assert.equal(at18.route, 'elite');
-    await page.locator('[data-offer="university"]').click();
+    await page.locator('[data-offer="university"]').click(); await page.locator('#offer-confirm').click();
     await untilDecision(page, 22);
     const at22 = await state(page);
     assert.equal(at22.route, 'university');
@@ -216,15 +216,15 @@ try {
   {
     const { page, context } = await newGame(2, 'DF', '全国への挑戦');
     await untilDecision(page, 18);
-    await page.locator('[data-offer="university"]').click();
+    await page.locator('[data-offer="university"]').click(); await page.locator('#offer-confirm').click();
     await untilDecision(page, 22);
-    await page.locator('[data-offer="jfl"]').click();
+    await page.locator('[data-offer="jfl"]').click(); await page.locator('#offer-confirm').click();
     const joined = await state(page);
     assert.equal(joined.contract, 'amateur'); assert.equal(joined.firstPro, null); assert.equal(joined.phase, 'playing');
     await spin(page); await shot(page, 'jfl-amateur');
     await untilDecision(page, 24);
     assert.equal((await state(page)).firstPro, null);
-    await page.locator('[data-offer="retire"]').click();
+    await page.locator('[data-offer="retire"]').click(); await page.locator('#offer-confirm').click();
     await visible(page, '#result-card');
     const s = await state(page);
     assert.equal(s.seasons.filter(y => y.category === 'JFL').length, 2);
