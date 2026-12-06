@@ -77,6 +77,19 @@ export class StadiumAudio {
   }
   cardIn(tier) { this.noise(.4, .15, 0, 400, 5000); if (tier === 'n' || tier === 'r') this.arpeggio([523, 659, 784], .08, .4, .12); }
   season() { this.tone(440, .045, .07, 0, 'triangle'); }
+  // Pre-stop omen: higher levels mean a stronger reel is coming (2 blue … 6 rainbow).
+  yokoku(level = 2) {
+    const base = [0, 0, 330, 392, 440, 523, 587][level] || 330;
+    this.arpeggio([base, base * 1.5, base * 2], .05, .22, .1 + level * .015);
+    if (level >= 4) { this.tone(80, .45, .35, 0, 'sine', 40); this.noise(.4, .1, 0, 300, 4000); }
+    if (level >= 6) this.arpeggio([1047, 1319, 1568, 2093], .04, .3, .1, 'sine', .18);
+  }
+  count(k = 0) { this.tone(900 + k * 600, .03, .05, 0, 'square'); }
+  gradeUp(i = 0) { this.arpeggio([784 + i * 20, 1175 + i * 30], .06, .2, .1, 'sine'); }
+  cut() { this.stopTicks(); this.tone(220, .5, .3, 0, 'sawtooth', 30); this.noise(.25, .25, 0, 3000, 100); }
+  boom() { this.tone(55, 1.1, .6, 0, 'sine', 25); this.noise(1.2, .35, 0, 200, 8000); this.rainbow(); }
+  drum() { for (let i = 0; i < 18; i++) this.noise(.06, .14 + i * .006, i * .075, 900, 200); }
+  cupTick() { this.tone(620, .05, .08, 0, 'square'); }
   finish() { this.arpeggio([392, 494, 587, 784], .12, .7, .1, 'sine'); }
   stop() { this.stopTicks(); for (const voice of this.voices) { try { voice.stop(); } catch {} } this.voices.clear(); }
 }

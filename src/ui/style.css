@@ -207,7 +207,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 @keyframes breathe { 50% { transform: scale(1.035); } }
 @keyframes ripple { from { transform: scale(.92); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
 .spin:active:not(:disabled) { transform: scale(.93); }
-.spin:disabled { filter: grayscale(.55) brightness(.72); }
+.spin:disabled { filter: grayscale(.55) brightness(.72); pointer-events: none; }
 .spin .md-ball { transform-origin: 104px 70px; }
 .spin.spinning .md-ball { animation: ballSpin .5s linear infinite; }
 @keyframes ballSpin { to { transform: rotate(360deg); } }
@@ -334,7 +334,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .fcard-stamp { position: absolute; z-index: 3; right: 8px; top: 34px; padding: 2px 10px; border: 3px solid #ff3d5a; border-radius: 6px; color: #ff3d5a; font-weight: 900; font-size: 17px; letter-spacing: .1em; background: #0b1430cc; transform: rotate(-14deg) scale(2.2); opacity: 0; transition: .25s cubic-bezier(.2, 1.6, .4, 1); }
 .fcard.picked { border-color: #8fc1ff; box-shadow: 0 0 0 1px #8fc1ff77, 0 0 22px #3d7bffaa; transform: translateY(-2px); }
 .fcard.picked .fcard-stamp { opacity: 1; transform: rotate(-14deg) scale(1); }
-.fork-cards.has-pick .fcard:not(.picked) { opacity: .55; }
 .fcard.pro { border-color: #ffd54a; box-shadow: 0 0 20px #ffc93c55; --art: linear-gradient(160deg, #ffe58a, #c97a12 60%, #3a2406); }
 .fcard.pro:before { content: ""; position: absolute; inset: -1.5px; border-radius: 12px; padding: 2px; z-index: 4; pointer-events: none; background: linear-gradient(90deg, #fff3a8, #ffc93c, #fff, #ffc93c, #fff3a8); background-size: 300% 100%; animation: flow 2.4s linear infinite;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
@@ -382,7 +381,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .scr-result { padding-top: calc(56px + env(safe-area-inset-top)); }
 .card { --frame: linear-gradient(160deg, #9aa3c0, #5b6380, #c9cfe6, #5b6380); --accent: #c9cfe6;
   position: relative; flex: none; border-radius: 18px; padding: 3px; background: var(--frame); box-shadow: 0 20px 50px #000c, 0 0 30px var(--glow, transparent); animation: cardReveal .9s cubic-bezier(.2, 1.1, .3, 1) both; }
-@keyframes cardReveal { 0% { transform: perspective(900px) rotateY(-90deg) scale(.8); opacity: 0; } 60% { transform: perspective(900px) rotateY(8deg); opacity: 1; } 100% { transform: none; } }
+@keyframes cardReveal { 0% { transform: perspective(900px) rotateY(-90deg) scale(.8); opacity: 0; filter: brightness(3); } 60% { transform: perspective(900px) rotateY(8deg); opacity: 1; filter: brightness(1.4); } }
 .card[data-tier="r"] { --frame: linear-gradient(160deg, #8fc1ff, #2b5fd9, #cfe4ff, #1d48c9); --accent: #8fc1ff; --glow: #3d7bff55; }
 .card[data-tier="sr"] { --frame: linear-gradient(160deg, #fff3a8, #c97a12, #ffe58a, #9a5a0a, #ffd54a); --accent: #ffd54a; --glow: #ffc93c66; }
 .card[data-tier="ssr"] { --frame: linear-gradient(160deg, #ff4d6d, #ffb21c, #fff35c, #3ee07c, #3ec7ff, #8a6bff, #ff6bd6); --accent: #fff35c; --glow: #b46bff77; }
@@ -472,3 +471,98 @@ dialog .t6 { background: var(--rainbow); -webkit-background-clip: text; backgrou
 .announcement h2 { -webkit-text-stroke: 0; }
 .scr-contract.out > div { opacity: 0; transition: opacity .3s; }
 .win[data-t="0"] .cell.mid { color: #e8ecff; }
+
+/* ---------- presentation layer: omens, revive, grade pops, reveals ---------- */
+/* Strip cells keep their tier colour while blurred. */
+.cell.t1 { color: #59627f; text-shadow: none; }
+.cell.t2 { color: #6fb2ff; text-shadow: 0 0 14px #4f9bffcc; }
+.cell.t3 { color: #5ff09a; text-shadow: 0 0 14px #3ee07ccc; }
+.cell.t4 { color: #ff5a72; text-shadow: 0 0 16px #ff3d5a; }
+.cell.t5 { background: linear-gradient(180deg, #fffbe0, #ffd54a 50%, #ff9a1c); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 9px #ffc93c); }
+.cell.t6 { background: var(--rainbow); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 8px #fff8); }
+.win.spinning .cell { opacity: .75; transform: scale(.86); }
+.win.dying { animation: dying .12s steps(2) infinite; }
+@keyframes dying { 50% { opacity: .35; filter: brightness(2.4); } }
+
+/* Cabinet omen: the frame pulses in the colour of what might come. */
+.cab[data-edge="2"] { animation: edge2 .5s ease-out 2; }
+.cab[data-edge="3"] { animation: edge3 .5s ease-out 2; }
+.cab[data-edge="4"] { animation: edge4 .45s ease-out 3; }
+.cab[data-edge="5"] { animation: edge5 .45s ease-out 3; }
+@keyframes edge2 { 50% { border-color: var(--blue); box-shadow: 0 0 30px 4px #4f9bffcc; } }
+@keyframes edge3 { 50% { border-color: var(--green); box-shadow: 0 0 30px 4px #3ee07ccc; } }
+@keyframes edge4 { 50% { border-color: var(--red); box-shadow: 0 0 42px 8px #ff3d5ae6; } }
+@keyframes edge5 { 50% { border-color: var(--gold); box-shadow: 0 0 52px 12px #ffc93cf2; } }
+
+/* Old-TV cut before a revive. */
+.ov-crt { position: absolute; inset: 0; background: #000; opacity: 0; }
+.ov-crt i { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: #fff; box-shadow: 0 0 22px 6px #bedcffe6; transform: scaleX(0); }
+.ov-crt.on { opacity: 1; animation: crtIn .16s steps(3) both; }
+.ov-crt.on i { animation: crtLine .5s cubic-bezier(.7, 0, .9, .4) both; }
+@keyframes crtIn { 0% { opacity: 0; } 40% { opacity: .6; } 100% { opacity: 1; } }
+@keyframes crtLine { 0% { transform: scaleX(1) scaleY(60); } 22% { transform: scaleX(1) scaleY(1); } 70% { transform: scaleX(.04) scaleY(1); } 100% { transform: scaleX(0) scaleY(1); } }
+
+/* Marquee news and HUD pops. */
+.marquee.up span, .marquee.info span { display: inline-block; animation: mqIn .35s cubic-bezier(.2, 1.2, .3, 1); }
+.marquee.up span { color: #ff8f9b; }
+.marquee.info span { color: #fff; }
+@keyframes mqIn { from { transform: translateY(110%); } }
+.grade b.pop { display: inline-block; animation: gradePop .6s cubic-bezier(.2, 1.8, .3, 1); }
+@keyframes gradePop { 0% { transform: scale(2.4); filter: brightness(2.2); } }
+.grade span.bump { display: inline-block; animation: valBump .28s ease-out; }
+@keyframes valBump { 40% { transform: translateY(-4px); color: var(--gold); } }
+.total-num.bump { animation: totalBump .4s cubic-bezier(.2, 1.8, .3, 1); }
+@keyframes totalBump { 30% { transform: scale(1.12); color: var(--gold); } }
+.total-rank b.up { animation: rankUp .7s ease-out; }
+@keyframes rankUp { 25% { transform: scale(1.12); filter: brightness(1.6); text-shadow: 0 0 22px #ffc93c; } }
+.year-main.pop { animation: yearPop .45s cubic-bezier(.2, 1.2, .3, 1); }
+@keyframes yearPop { from { transform: translateY(50%); opacity: 0; } }
+.role.pop { animation: rolePop .5s cubic-bezier(.2, 1.7, .3, 1); }
+@keyframes rolePop { from { transform: scale(1.6); } }
+
+/* Rail lamps remember each year's best reel. */
+.rail-bar i[data-t="0"], .rail-bar i[data-t="1"] { background: #8d9bb8; }
+.rail-bar i[data-t="2"] { background: var(--blue); }
+.rail-bar i[data-t="3"] { background: var(--green); }
+.rail-bar i[data-t="4"] { background: var(--red); box-shadow: 0 0 8px #ff3d5acc; }
+.rail-bar i[data-t="5"] { background: linear-gradient(90deg, #fff3a8, #ffc93c, #ff9a1c); box-shadow: 0 0 10px #ffc93ce6; }
+.rail-bar i[data-t="6"] { background: var(--rainbow); background-size: 300% 100%; box-shadow: 0 0 10px #fff; animation: flow 1.2s linear infinite; }
+.rail-bar i.rush[data-t] { outline: 1px solid #ff6bd6aa; outline-offset: 1px; }
+
+/* Tournament: roulette number and match-by-match reveal. */
+.num.reveal b { animation: numIn .55s cubic-bezier(.2, 1.8, .3, 1) both; }
+.num[data-kind="star"] { border-color: var(--gold); box-shadow: 0 0 26px #ffc93c66; }
+.num[data-kind="star"] b { background: linear-gradient(180deg, #fffbe0, #ffd54a 50%, #ff9a1c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px #ffbe28e6); }
+.num[data-kind="rot"] b { color: #ff5468; text-shadow: 0 0 26px #ff3b52e6; }
+.num[data-kind="rot"] span { color: #ff8f9b; }
+.num[data-kind="bench"] b { color: #6fb2ff; text-shadow: 0 0 22px #4f9bffcc; }
+.num[data-kind="bench"] span { color: #9fd0ff; }
+.ladder li { opacity: .5; transform: none; }
+.ladder li b { color: #59627f; }
+.ladder li.in { opacity: 1; }
+.ladder li.in b { color: #fff; }
+.ladder li.now { opacity: 1; border-color: #fff; box-shadow: 0 0 16px #ffffff80; animation: lamp .5s ease-in-out infinite; }
+.ladder li.lose.in em { animation: stamp .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.tap-hint { margin: 10px 0 0; font-size: 11px; font-weight: 800; color: #7f8bb5; letter-spacing: .14em; animation: lamp 1.4s ease-in-out infinite; }
+
+/* Path choice: select, then the chosen card is stamped and the others fall away. */
+.scr-fork .fork-scout { animation: scoutIn .6s .12s cubic-bezier(.2, 1.2, .3, 1) both; }
+@keyframes scoutIn { from { transform: translateX(60%); opacity: 0; } }
+.scr-fork .fork-title { animation: titleSlam .5s .2s cubic-bezier(.2, 1.6, .3, 1) both; }
+@keyframes titleSlam { from { transform: scale(1.7); opacity: 0; } }
+.fcard.sel { z-index: 2; border-color: #fff; transform: translateY(-3px); box-shadow: 0 0 0 1.5px #fff, 0 0 30px #8fc1ffaa; }
+.fcard.sel:after { content: "選択中"; position: absolute; z-index: 5; right: 8px; top: 8px; padding: 1px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 900; letter-spacing: .14em; color: #0b1430; background: #fff; }
+.fcard.unsel { opacity: .55; filter: saturate(.55); }
+.fcard.picked { z-index: 2; border-color: #fff; transform: scale(1.03); box-shadow: 0 0 0 1px #fff, 0 0 44px #8fc1ffcc; }
+.fcard.lost { opacity: .26; filter: grayscale(1); transform: scale(.95); }
+.fork-btn.ready { animation: forkReady .34s cubic-bezier(.2, 1.6, .3, 1); }
+@keyframes forkReady { 0% { transform: scale(.96); } 60% { transform: scale(1.03); } }
+
+/* Result card: pointer tilt, moving glare, radar pop. */
+.card { --mx: 50%; --my: 30%; --rx: 0deg; --ry: 0deg; transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .18s ease-out; }
+.card-holo { background: radial-gradient(60% 45% at var(--mx) var(--my), #ffffff8c, transparent 70%), linear-gradient(115deg, transparent 20%, #ff3d6e66 34%, #ffe14a66 42%, #3dff9a66 50%, #3dc8ff66 58%, #9a6bff66 66%, transparent 80%);
+  background-size: 100% 100%, 260% 260%; background-position: 0 0, var(--mx) var(--my); animation: none; opacity: .14; }
+.card[data-tier="sr"] .card-holo { opacity: .35; } .card[data-tier="ssr"] .card-holo, .card[data-tier="ur"] .card-holo { opacity: .7; }
+.radar .shape { transform-origin: 100px 100px; animation: radarIn .8s .7s cubic-bezier(.2, 1.3, .3, 1) both; }
+@keyframes radarIn { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } }

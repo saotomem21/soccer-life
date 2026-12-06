@@ -73,10 +73,10 @@ export function createFx(canvas) {
       run();
     },
     ring(x, y, color = '#fff', radius = 160, weight = 10) { parts.push({ type: 'ring', x, y, color, radius, weight, age: 0, life: .55 }); run(); },
-    rain(colors, count = 90) {
+    rain(colors, count = 90, type = 'confetti') {
       if (calm) count = Math.ceil(count / 4);
-      for (let i = 0; i < count; i++) parts.push({ type: 'confetti', x: Math.random() * width, y: -20 - Math.random() * height * .5,
-        vx: (Math.random() - .5) * 120, vy: 180 + Math.random() * 260, gravity: 240, drag: .995, size: 3 + Math.random() * 4,
+      for (let i = 0; i < count; i++) parts.push({ type, x: Math.random() * width, y: -20 - Math.random() * height * .5,
+        vx: (Math.random() - .5) * 120, vy: 180 + Math.random() * 260, gravity: 240, drag: .995, size: type === 'star' ? 5 + Math.random() * 6 : 3 + Math.random() * 4,
         color: any(colors), age: 0, life: 2.2 + Math.random() * 1.4, spin: Math.random() * 6, turn: (Math.random() - .5) * 9, flip: 5 + Math.random() * 9 });
       run();
     },

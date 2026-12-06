@@ -12,6 +12,9 @@ let life = null, busy = false, selectedPosition = 'MF', lastEvent = null, fastPr
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const timing = CONFIG.presentation;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, reduced ? Math.min(ms, 80) : ms));
+// Tapping the slot screen mid-spin hurries ordinary pauses; "hard" pauses (big hits) always play out.
+let skip = false;
+const wait = (ms, hard = false) => sleep(skip && !hard ? Math.min(ms, 25) : ms);
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = number => Math.round(number).toLocaleString('ja-JP');
 const abilityList = () => POSITIONS[life.position].abilities;
@@ -126,7 +129,7 @@ function radarSVG(abilities, values, accent) {
   const shape = abilities.map((a, i) => pt(i, R * Math.min(1.2, Math.max(.04, values[a.id] / 100))).map(v => v.toFixed(1)).join(',')).join(' ');
   return `<svg class="radar" viewBox="0 0 200 200" aria-hidden="true">${[1, .75, .5, .25].map(k => `<polygon points="${ring(k)}" fill="${k === 1 ? '#ffffff08' : 'none'}" stroke="#ffffff22" stroke-width="1"/>`).join('')}
     ${abilities.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#ffffff18"/>`; }).join('')}
-    <polygon points="${shape}" fill="${accent}55" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon class="shape" points="${shape}" fill="${accent}55" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round"/>
     ${abilities.map((a, i) => { const [x, y] = pt(i, R + 18); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" font-family="Rajdhani, Arial, sans-serif" fill="#b9c3e6">${esc(a.short)}</text>`; }).join('')}</svg>`;
 }
 
@@ -157,7 +160,7 @@ function renderSetup() {
     life = createLife({ name: $('#player-name').value, position: selectedPosition, seed });
     // Numeric replay seeds should map to the same engine seed used by the simulator.
     if (/^\d+$/.test(String(seed))) life = createLife({ name: $('#player-name').value, position: selectedPosition, seed: Number(seed) });
-    life.rushAges = [];
+    life.rushAges = []; life.lamps = {};
     save(); await audio.unlock(); audio.start(); flash(); render();
   };
 }
@@ -176,7 +179,8 @@ function railHTML(age) {
     labels = [[CONFIG.routes[life.route]?.category ?? '', from], [`${to}歳で再判定`, to]];
   }
   const span = to - from + 1, rush = life.rushAges || [];
-  const bars = Array.from({ length: span }, (_, i) => { const a = from + i; return `<i class="${a < age ? 'done' : a === age ? 'now' : ''}${rush.includes(a) || (a === age && life.rush > 0) ? ' rush' : ''}"></i>`; }).join('');
+  const lamps = life.lamps || {};
+  const bars = Array.from({ length: span }, (_, i) => { const a = from + i; return `<i class="${a < age ? 'done' : a === age ? 'now' : ''}${rush.includes(a) || (a === age && life.rush > 0) ? ' rush' : ''}"${a < age && lamps[a] != null ? ` data-t="${lamps[a]}"` : ''}></i>`; }).join('');
   const lbl = labels.map(([t, a], i) => { const pct = (a - from) / span * 100; return `<span style="${i && a === to && age > 18 ? 'right:0' : `left:${pct.toFixed(1)}%`}">${esc(t)}</span>`; }).join('');
   return `<div class="rail-bar">${bars}</div><div class="rail-labels">${lbl}</div>`;
 }
@@ -205,25 +209,59 @@ function renderGame() {
   sizeReels();
   $('#spin-button').onclick = spin;
   $('#history-button').onclick = showHistory;
+  $('.scr-slot').addEventListener('pointerdown', () => { if (busy) skip = true; });
 }
 function sizeReels() { $$('.win').forEach(w => w.style.setProperty('--h', `${w.clientHeight}px`)); }
 addEventListener('resize', sizeReels);
-const randomCell = () => `<div class="cell">+${Math.floor(Math.random() * 7)}</div>`;
-function marquee(text, kind = '') { const m = $('#marquee'); if (!m) return; m.className = `marquee ${kind}`; m.innerHTML = `<span>${esc(text)}</span>`; }
+// Blurred strip cells carry their tier colour so a spinning reel flickers blue / red / gold like a real cabinet.
+const CELL_W = [34, 8, 24, 16, 10, 6, 2], CELL_LO = [1, 0, 3, 4, 5, 7, 10], CELL_HI = [2, 0, 3, 4, 6, 9, 14];
+function randomCell() {
+  let r = Math.random() * 100, t = 0;
+  while (r >= CELL_W[t]) { r -= CELL_W[t]; t++; }
+  const g = CELL_LO[t] + Math.floor(Math.random() * (CELL_HI[t] - CELL_LO[t] + 1));
+  return `<div class="cell t${t}">+${g}</div>`;
+}
+function marquee(text, kind = '') { const m = $('#marquee'); if (!m) return; m.className = 'marquee'; void m.offsetWidth; m.className = `marquee ${kind}`; m.innerHTML = `<span>${esc(text)}</span>`; }
 function countUp(el, from, to, ms = 700) {
-  if (reduced || from === to) { el.textContent = to; return; }
-  const start = performance.now();
-  const tick = now => { const k = Math.min(1, (now - start) / ms); el.textContent = Math.round(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); };
+  const done = () => { el.textContent = to; retrigger(el.parentElement, 'bump'); };
+  if (reduced || from === to) { done(); return; }
+  const start = performance.now(); let shown = from;
+  const tick = now => {
+    const k = Math.min(1, (now - start) / ms), v = Math.round(from + (to - from) * (1 - (1 - k) ** 3));
+    if (v !== shown) { el.textContent = v; shown = v; if (v % 2 === 0) audio.count(k); }
+    if (k < 1) requestAnimationFrame(tick); else done();
+  };
   requestAnimationFrame(tick);
 }
-function landReel(reel, id, gain, tier, index) {
+// How loudly the cabinet hints before the reels stop. Weak years sometimes fake a red omen.
+function omenLevel(best) {
+  const r = Math.random();
+  if (best === 6) return 6;
+  if (best === 5) return r < .75 ? 5 : r < .88 ? 4 : 0;
+  if (best === 4) return r < .5 ? 4 : r < .7 ? 3 : 0;
+  if (best === 3) return r < .3 ? 3 : r < .45 ? 2 : 0;
+  return r < .04 ? 4 : r < .12 ? 2 : 0;
+}
+const OMEN_EDGE = { 4: '#ff3d5a', 5: '#ffc93c', 6: '#d38bff' }, OMEN_CUT = { 4: '変わったな', 5: '本物だ', 6: '怪物か…' };
+const ROLE_RANK = { rookie: 0, bench: 1, rot: 2, star: 3 };
+const ROLE_UP = { bench: 'ベンチ入り', rot: '途中出場の切り札に', star: 'スタメンに抜てき' };
+function landReel(reel, id, gain, tier, index, oldValue, { fake = false, quiet = false } = {}) {
   const win = reel.querySelector('.win'), value = life.abilities[id];
   win.classList.remove('spinning', 'slow', 'reach');
   win.querySelector('.strip').innerHTML = `${randomCell()}<div class="cell mid">${gain >= 0 ? '+' : ''}${gain}</div>${randomCell()}`;
   win.dataset.t = tier; win.classList.add('landed'); retrigger(win, 'land');
-  reel.querySelector('.grade').innerHTML = gradeHTML(value);
+  if (fake) { audio.stopReel(index, 1); return; }
+  const grade = reel.querySelector('.grade'), up = gradeOf(oldValue) !== gradeOf(value);
+  grade.innerHTML = gradeHTML(value);
+  if (gain > 0) retrigger(grade.querySelector('span'), 'bump');
+  if (up) {
+    retrigger(grade.querySelector('b'), 'pop'); setTimeout(() => audio.gradeUp(index), 120);
+    const g = center(grade.querySelector('b'));
+    fx.burst(g.x, g.y, { count: 12, colors: ['#fff', '#fff3a8', '#8fc1ff'], speed: 200, life: .55, gravity: 200, type: 'star', size: 5 });
+  }
   reel.querySelector('.meter i').style.setProperty('--v', `${Math.min(100, value).toFixed(1)}%`);
   reel.setAttribute('aria-label', `${abilityList().find(a => a.id === id).label} ${Math.round(value)} ${gain >= 0 ? 'プラス' : ''}${gain}`);
+  if (quiet) return;
   audio.stopReel(index, tier);
   const c = center(win);
   if (tier === 3) fx.burst(c.x, c.y, { count: 10, colors: ['#3ee07c', '#b9ffd9'], speed: 220, life: .5 });
@@ -231,72 +269,124 @@ function landReel(reel, id, gain, tier, index) {
   if (tier === 5) { fx.burst(c.x, c.y, { count: 80, colors: GOLDS, speed: 620, life: 1, size: 3.6 }); fx.burst(c.x, c.y, { count: 16, colors: GOLDS, speed: 300, life: .9, type: 'star', size: 9, gravity: 200 }); fx.ring(c.x, c.y, '#ffc93c', 220, 12); flash('gold'); edge('#ffc93c'); shake(); glow('fx-gold', 2200); }
   if (tier === 6) { fx.burst(c.x, c.y, { count: 130, colors: RAINBOW, speed: 760, life: 1.2, size: 4 }); fx.burst(c.x, c.y, { count: 26, colors: RAINBOW, speed: 340, life: 1.1, type: 'star', size: 11, gravity: 160 }); fx.ring(c.x, c.y, '#fff', 300, 14); fx.ring(c.x, c.y, '#9a6bff', 200, 10); flash('rainbow'); edge('#d38bff'); shake('l'); glow('fx-rainbow', 3200); fx.rain(RAINBOW, 90); }
 }
+// +0 lands, the reel flickers, the screen cuts out like an old TV, then the real value explodes in.
+async function revive(reel, id, gain, index, oldValue) {
+  const win = reel.querySelector('.win'), label = abilityList().find(a => a.id === id).label;
+  await sleep(520);
+  win.classList.add('dying'); audio.yokoku(3); await sleep(560);
+  audio.cut(); const crt = $('#ov-crt'); retrigger(crt, 'on');
+  await sleep(1350);
+  crt.classList.remove('on'); win.classList.remove('dying');
+  flash('rainbow', true); audio.boom(); shake('xl'); edge('#d38bff'); glow('fx-rainbow', 4200);
+  landReel(reel, id, gain, 6, index, oldValue, { quiet: true });
+  const c = center(win);
+  fx.burst(c.x, c.y, { count: 240, colors: RAINBOW, speed: 1150, life: 1.5, size: 4.4, gravity: 520 });
+  fx.burst(c.x, c.y, { count: 60, colors: ['#fff', '#fff7c9'], speed: 1500, life: .7, size: 3, gravity: 0 });
+  fx.burst(c.x, c.y, { count: 40, colors: RAINBOW, speed: 420, life: 1.4, type: 'star', size: 12, gravity: 140 });
+  fx.ring(c.x, c.y, '#fff', 520, 22); setTimeout(() => fx.ring(c.x, c.y, RAINBOW[0], 420, 16), 110); setTimeout(() => fx.ring(c.x, c.y, RAINBOW[1], 320, 12), 230);
+  fx.rain(RAINBOW, 150);
+  marquee(`${label} +${gain}！`, 'rush');
+  await word('復活', `${label} +${gain}`, 't6', 2200);
+}
+function rushYear(age) { let n = 0; const set = new Set(life.rushAges || []); while (set.has(age - n)) n++; return n; }
 async function spin() {
-  if (busy || life?.phase !== 'playing') return;
-  busy = true; await audio.unlock(); audio.press();
+  if (life?.phase !== 'playing') return;
+  if (busy) { skip = true; return; }
+  busy = true; skip = false; await audio.unlock(); audio.press();
   const button = $('#spin-button'); button.disabled = true; button.classList.add('spinning');
+  const cab = $('.cab'); cab.removeAttribute('data-edge');
   try {
-    const beforeRating = Math.round(abilityRating(life));
+    const beforeRating = Math.round(abilityRating(life)), beforeRank = currentRank(), beforeRole = roleChip()[1];
+    const beforeAbilities = { ...life.abilities };
     const rolled = advanceYear(life); life = rolled.state; lastEvent = rolled.event;
     const growth = rolled.event.growth, age = life.age;
     if (growth.rush) life.rushAges = [...(life.rushAges || []), age];
-    save();
-    $('#rail').innerHTML = railHTML(age);
     const ids = abilityList().map(a => a.id);
     const tiers = Object.fromEntries(ids.map(id => [id, tierOf(growth.gains[id], growth.spike === id)]));
+    life.lamps = { ...(life.lamps || {}), [age]: Math.max(...Object.values(tiers)) };
+    save();
+    $('#rail').innerHTML = railHTML(age);
+    retrigger($('#year-main'), 'pop');
+    // Half of the breakthrough years disguise the spike as +0 and revive it at the end.
+    const reviveId = growth.spike && !reduced && Math.random() < .5 ? growth.spike : null;
+    const shown = { ...tiers }; if (reviveId) shown[reviveId] = 1;
 
     if (growth.startsRush) {
+      if (!reduced && Math.random() < .5) { audio.cut(); $('#ov-black').classList.add('on'); await sleep(1700); $('#ov-black').classList.remove('on'); }
       phone.classList.add('is-rush'); marquee('成長期RUSH 突入！', 'rush'); audio.rush();
-      flash('rainbow'); shake('l'); fx.rain(RAINBOW, 110);
-      await word('成長期\nRUSH', `これから${growth.rushRemaining + 1}年、大きく伸びやすい`, 'rainbow', Math.max(timing.rushHold, 1700));
-    } else if (growth.rush) { marquee(`成長期RUSH 継続 · あと${growth.rushRemaining + 1}年`, 'rush'); flash('rainbow'); audio.rushKeep(); await sleep(400); }
-    else marquee(`${displayYear(age)}の成長`);
+      flash('rainbow'); shake('xl'); fx.rain(RAINBOW, 110);
+      await word('成長期\nRUSH', `これから${growth.rushRemaining + 1}年、金と虹が出やすい`, 'rainbow', Math.max(timing.rushHold, 1700));
+    } else if (growth.rush) {
+      const n = rushYear(age);
+      marquee(`成長期RUSH ${n}年目 · あと${growth.rushRemaining + 1}年`, 'rush'); flash('rainbow'); audio.rushKeep();
+      await word('継続', `RUSH ${n}年目`, 'rainbow', 1000);
+    } else marquee(`${displayYear(age)}の成長`);
 
     const reels = Object.fromEntries($$('.reel').map(r => [r.dataset.ability, r]));
     sizeReels();
     for (const reel of Object.values(reels)) {
-      const win = reel.querySelector('.win'); delete win.dataset.t; win.classList.remove('landed', 'land');
+      const win = reel.querySelector('.win'); delete win.dataset.t; win.classList.remove('landed', 'land', 'dying');
       win.querySelector('.strip').innerHTML = Array.from({ length: 8 }, randomCell).join('');
       win.classList.add('spinning');
     }
-    audio.startSpin(); await sleep(timing.spinLead + 200);
+    audio.startSpin();
+
+    const level = omenLevel(Math.max(...Object.values(shown)));
+    if (level) {
+      audio.yokoku(level);
+      if (level <= 5) { void cab.offsetWidth; cab.dataset.edge = level; }
+      if (level >= 4) edge(OMEN_EDGE[level]);
+      if (level === 6) glow('fx-rainbow', 2600);
+      const cut = level === 6 || (level === 5 && Math.random() < .6) || (level === 4 && Math.random() < .35);
+      if (cut) { cutIn(level, OMEN_CUT[level]); await wait(1050, level >= 5); } else await wait(level >= 4 ? 520 : 260);
+    }
+    await wait(timing.spinLead + 160);
     // Big hits stop last so the cabinet can build up to them.
-    const order = ids.map((id, i) => ({ id, i })).sort((a, b) => (tiers[a.id] >= 5) - (tiers[b.id] >= 5) || a.i - b.i);
-    for (const [step, { id, i }] of order.entries()) {
-      const reel = reels[id], tier = tiers[id], gain = Math.round(growth.gains[id]);
+    const order = ids.map((id, i) => ({ id, i })).sort((a, b) => (shown[a.id] >= 5) - (shown[b.id] >= 5) || a.i - b.i);
+    for (const [step, { id }] of order.entries()) {
+      const reel = reels[id], tier = shown[id], gain = Math.round(growth.gains[id]);
+      if (id === reviveId) { landReel(reel, id, 0, 1, step, beforeAbilities[id], { fake: true }); await wait(timing.stopGap); continue; }
       if (tier >= 5) {
         audio.stopTicks();
-        const win = reel.querySelector('.win'); win.classList.add('slow', 'reach');
+        reel.querySelector('.win').classList.add('slow', 'reach');
         marquee(tier === 6 ? 'リーチ!? 何かが起きる…' : 'リーチ!?', 'reach'); audio.reach(tier === 6);
-        if (tier === 6 || growth.spike === id) { await sleep(300); cutIn(tier, tier === 6 ? '怪物か…' : '本物だ'); }
-        await sleep(timing.anticipation + (tier === 6 ? 700 : 300));
+        await wait(timing.anticipation + (tier === 6 ? 400 : 100), true);
       }
-      landReel(reel, id, gain, tier, step);
+      landReel(reel, id, gain, tier, step, beforeAbilities[id]);
       if (tier >= 5) {
         const label = abilityList().find(a => a.id === id).label;
         marquee(`${label} +${gain}！`, tier === 6 ? 'rush' : 'hit');
-        if (tier === 6) await word('覚醒', `${label} +${gain}`, 't6', 1400, { long: false });
-        else await sleep(timing.hitHold + 300);
-      } else await sleep(tier === 4 ? timing.stopGap + 120 : timing.stopGap);
+        if (tier === 6) await word('覚醒', `${label} +${gain}`, 't6', 1500);
+        else await wait(timing.hitHold + 320, true);
+      } else await wait(tier === 4 ? timing.stopGap + 160 : timing.stopGap + 70);
     }
     audio.stopTicks();
-    if (ids.every(id => tiers[id] >= 2)) { party(5); audio.gold(); await word('全開花', 'すべての能力が大きく伸びた', 'gold', 1600); }
+    if (reviveId) await revive(reels[reviveId], reviveId, Math.round(growth.gains[reviveId]), ids.length - 1, beforeAbilities[reviveId]);
+    else if (ids.every(id => tiers[id] >= 2)) { party(5); audio.gold(); await word('全開花', 'すべての能力が大きく伸びた', 'gold', 1600); }
 
     const afterRating = Math.round(abilityRating(life)), diff = afterRating - beforeRating;
     countUp($('#total-num'), beforeRating, afterRating);
     const delta = $('#total-delta'); delta.textContent = diff > 0 ? `+${diff}` : ''; if (diff > 0) retrigger(delta, 'go');
-    $('#rank-num').innerHTML = `${fmt(currentRank())}<small>位</small>`;
+    const rank = currentRank(), rankEl = $('#rank-num');
+    rankEl.innerHTML = `${fmt(rank)}<small>位</small>`; if (rank < beforeRank) retrigger(rankEl, 'up');
     $('#season-box p').outerHTML = tickerHTML(rolled.event.season);
-    const [roleText, roleKind] = roleChip(); const chip = $('#role-chip'); chip.textContent = roleText; chip.dataset.kind = roleKind;
+    const [roleText, roleKind] = roleChip(), chip = $('#role-chip'); chip.textContent = roleText; chip.dataset.kind = roleKind;
+    const seasons = life.seasons, newTeam = seasons.at(-2)?.team !== seasons.at(-1)?.team;
+    let roleNews = '';
+    if (ROLE_RANK[roleKind] > ROLE_RANK[beforeRole]) {
+      roleNews = ROLE_UP[roleKind]; retrigger(chip, 'pop'); audio.win();
+      const c = center(chip); fx.burst(c.x, c.y, { count: 16, colors: roleKind === 'star' ? GOLDS : ['#ff2e4d', '#fff'], speed: 260, life: .6, gravity: 300 });
+    } else if (ROLE_RANK[roleKind] < ROLE_RANK[beforeRole] && !newTeam) roleNews = '控えに回った';
     if (growth.rush && growth.rushRemaining === 0) { phone.classList.remove('is-rush'); marquee('成長期RUSH 終了'); audio.rushEnd(); }
+    else if (roleNews) marquee(roleNews, roleNews === '控えに回った' ? 'info' : 'up');
     else if (!growth.spike && !ids.some(id => tiers[id] >= 5)) marquee(growth.rush ? '成長期の追い風が吹いている' : ids.some(id => tiers[id] === 4) ? 'グンと伸びた一年' : 'また一歩、うまくなった');
-    await sleep(150);
-    busy = false; button.classList.remove('spinning');
+    await sleep(skip ? 150 : 380);
+    busy = false; skip = false; button.classList.remove('spinning');
     if (life.phase === 'playing') {
       button.disabled = false; $('#year-main').textContent = displayYear(life.age + 1);
       $('#rail').innerHTML = railHTML(life.age + 1);
     } else { await sleep(700); render(); }
-  } catch (error) { busy = false; audio.stop(); toast('進行を保存しました。続きを再開します。'); console.error(error); render(); }
+  } catch (error) { busy = false; skip = false; audio.stop(); toast('進行を保存しました。続きを再開します。'); console.error(error); render(); }
 }
 
 /* ---------- tournament ---------- */
@@ -306,26 +396,44 @@ function jerseyNumber(role, age) {
 }
 function renderTournament() {
   const t = life.tournaments.at(-1), season = life.seasons.at(-1), role = season?.role || '控え';
-  const number = jerseyNumber(role, life.age), star = role === '先発';
+  const number = jerseyNumber(role, life.age), kind = role === '先発' ? 'star' : role === 'ローテーション' ? 'rot' : 'bench';
   phone.classList.remove('is-rush');
   app.innerHTML = `<section class="scr scr-cup"><header class="cup-head"><span class="stage-k">${esc(displayYear(life.age))}</span><h2>${esc(t.label)}</h2><span class="team">${esc(life.team)}</span></header>
-    <div class="num ${star ? 'star' : ''}" id="num-box"><p>背番号</p><b id="num-val">?</b><span>${star ? 'スタメン' : role === 'ローテーション' ? '途中出場' : 'ベンチ'}</span></div>
-    <ol class="ladder" id="ladder">${t.rounds.map(r => `<li class="${r.win ? 'win' : 'lose'}"><span>${esc(r.stage)}<br><small>${r.played ? '出場' : '出場なし'}${r.goals ? ` · ${r.goals}G` : ''}${r.assists ? ` · ${r.assists}A` : ''}</small></span><b>${esc(r.score)}</b><em>${r.win ? 'WIN' : 'LOSE'}</em></li>`).join('')}</ol>
+    <div class="num" id="num-box"><p>背番号</p><b id="num-val">?</b><span id="num-label">&nbsp;</span></div>
+    <ol class="ladder" id="ladder">${t.rounds.map(r => `<li><span>${esc(r.stage)}<br><small>${r.played ? '出場' : '出場なし'}${r.goals ? ` · ${r.goals}G` : ''}${r.assists ? ` · ${r.assists}A` : ''}</small></span><b>—</b><em></em></li>`).join('')}</ol>
     <div class="cup-result" id="cup-result"><b class="${t.wins >= 4 ? 'gold-text' : ''}">${esc(t.teamResult)}</b><small>${esc(t.personalText)}</small></div>
-    <button class="btn-red cup-btn" id="tournament-next"><b>${life.age === 12 ? '中学のサッカー部へ' : '進路のオファーを見る'}</b></button></section>`;
+    <p class="tap-hint" id="cup-hint">タップで早送り</p>
+    <button class="btn-red cup-btn" id="tournament-next" hidden><b>${life.age === 12 ? '中学のサッカー部へ' : '進路のオファーを見る'}</b></button></section>`;
   $('#tournament-next').onclick = () => { life = finishTournament(life); lastEvent = null; save(); audio.press(); render(); };
+  const screen = $('.scr-cup'); let fast = false;
+  const hurry = () => { fast = true; }; screen.addEventListener('pointerdown', hurry);
+  const w = ms => sleep(fast ? Math.min(ms, 60) : ms);
   (async () => {
-    await sleep(350); const nb = $('#num-box'); if (!nb) return;
-    $('#num-val').textContent = number; nb.classList.add('reveal'); audio.stopReel(2, star ? 5 : 2);
-    if (star) { const c = center(nb); fx.burst(c.x, c.y, { count: 40, colors: GOLDS, speed: 420, life: .8 }); flash('gold'); }
-    for (const li of $$('#ladder li')) {
-      await sleep(320); if (!li.isConnected) return;
-      li.classList.add('in');
-      if (li.classList.contains('win')) { audio.win(); const c = center(li.querySelector('em')); fx.burst(c.x, c.y, { count: 12, colors: GOLDS, speed: 240, life: .5 }); }
-      else { audio.lose(); shake(); }
+    // Jersey-number roulette, then each match lights up in turn until the team falls.
+    await w(450); const nb = $('#num-box'), val = $('#num-val'); if (!nb?.isConnected) return;
+    audio.drum(); const t0 = performance.now();
+    while (performance.now() - t0 < (fast ? 200 : 1350)) { val.textContent = 1 + Math.floor(Math.random() * 30); await sleep(60); }
+    val.textContent = number; nb.dataset.kind = kind; $('#num-label').textContent = kind === 'star' ? 'スタメン' : kind === 'rot' ? '途中出場' : 'ベンチ'; retrigger(nb, 'reveal');
+    const c = center(val);
+    if (kind === 'star') { party(5); audio.gold(); }
+    else if (kind === 'rot') { audio.stopReel(2, 4); fx.burst(c.x, c.y, { count: 50, colors: ['#ff2e4d', '#ff9aa8', '#fff'], speed: 480, life: .9 }); flash(); }
+    else { audio.stopReel(2, 2); fx.burst(c.x, c.y, { count: 24, colors: ['#4f9bff', '#fff'], speed: 320, life: .7 }); }
+    await w(1000);
+    const rows = $$('#ladder li');
+    for (const [i, r] of t.rounds.entries()) {
+      const li = rows[i]; if (!li?.isConnected) return;
+      li.classList.add('now'); audio.cupTick(); li.scrollIntoView({ block: 'nearest' }); await w(520); li.classList.remove('now');
+      li.querySelector('b').textContent = r.score; li.querySelector('em').textContent = r.win ? 'WIN' : 'LOSE';
+      li.classList.add(r.win ? 'win' : 'lose', 'in');
+      if (r.win) { audio.win(); const p = center(li.querySelector('em')); fx.burst(p.x, p.y, { count: 10 + i * 4, colors: i >= t.rounds.length - 2 && t.wins >= 4 ? GOLDS : ['#fff', '#9fdcff'], speed: 260, life: .5, gravity: 200 }); await w(230); }
+      else { audio.lose(); shake(); await w(500); }
     }
-    await sleep(300); $('#cup-result')?.classList.add('in');
-    if (t.wins >= 8) { party(6); audio.rainbow(); } else if (t.wins >= 4) { party(5); audio.gold(); }
+    screen.removeEventListener('pointerdown', hurry); $('#cup-hint')?.remove();
+    $('#cup-result')?.classList.add('in');
+    if (t.wins >= 8) { party(6); audio.rainbow(); word('全国制覇', t.label, 'rainbow', 1700); }
+    else if (t.wins >= 4) { party(5); audio.gold(); word('全国大会', '出場', 'gold', 1500); }
+    await sleep(fast ? 250 : 650);
+    const next = $('#tournament-next'); if (next) next.hidden = false;
   })();
 }
 
@@ -371,17 +479,26 @@ function renderDecision() {
     <button class="btn-red fork-btn" id="offer-confirm" disabled><b id="offer-confirm-label">どれかを選んでください</b></button></section>`;
   audio.forkIn(); flash(kind === 'pro' ? 'gold' : ''); if (kind !== 'plain') glow('fx-gold', 1800);
   if (kind === 'pro') { party(5); audio.gold(); }
+  else if (kind !== 'plain') setTimeout(() => { const call = $('.fork-call'); if (!call) return; const c = center(call); fx.burst(c.x, c.y, { count: 60, colors: GOLDS, speed: 520, life: 1 }); fx.rain(GOLDS, 40, 'star'); }, 180);
   $$('[data-offer]').forEach(button => button.onclick = () => {
-    if (busy) return;
-    pickedOffer = button.dataset.offer; audio.stamp();
-    $$('[data-offer]').forEach(b => b.classList.toggle('picked', b === button)); $('#fork-cards').classList.add('has-pick');
-    const o = life.offers.find(x => x.id === pickedOffer);
-    $('#offer-confirm').disabled = false;
+    if (busy || pickedOffer === button.dataset.offer) return;
+    pickedOffer = button.dataset.offer; audio.cupTick();
+    $$('[data-offer]').forEach(b => { b.classList.toggle('sel', b === button); b.classList.toggle('unsel', b !== button); });
+    const o = life.offers.find(x => x.id === pickedOffer), confirm = $('#offer-confirm');
+    confirm.disabled = false; retrigger(confirm, 'ready');
     $('#offer-confirm-label').textContent = o.kind === 'retire' ? 'ここで引退する' : o.kind === 'pro' ? 'プロ契約を結ぶ' : `${o.name}に決める`;
   });
-  $('#offer-confirm').onclick = () => {
+  $('#offer-confirm').onclick = async () => {
     if (busy || !pickedOffer) return;
-    life = chooseOffer(life, pickedOffer); lastEvent = null; save(); audio.press(); flash(); render();
+    busy = true; $('#offer-confirm').disabled = true;
+    const card = $(`[data-offer="${pickedOffer}"]`), o = life.offers.find(x => x.id === pickedOffer);
+    // Persist the choice first; the stamp animation is only presentation.
+    life = chooseOffer(life, pickedOffer); lastEvent = null; save(); audio.press(); audio.stamp();
+    $$('[data-offer]').forEach(b => { b.classList.remove('sel', 'unsel'); b.classList.add(b === card ? 'picked' : 'lost'); });
+    const hot = o.kind === 'pro' || ['elite', 'youth', 'jfl'].includes(o.route), c = center(card);
+    fx.burst(c.x, c.y, { count: 50, colors: o.kind === 'retire' ? ['#9aa3c0', '#fff'] : hot ? ['#ff2e4d', '#ffc93c', '#fff'] : ['#2ea8ff', '#9fdcff', '#fff'], speed: 520, life: .9 });
+    fx.ring(c.x, c.y, hot ? '#ff2e4d' : '#2ea8ff', 240, 12);
+    await sleep(1150); busy = false; flash(); render();
   };
 }
 
@@ -491,6 +608,14 @@ function renderResult() {
     finally { button.disabled = false; button.textContent = '画像を保存'; }
   };
   $('#again-button').onclick = () => { bumpLives(); audio.press(); renderSetup(); };
+  // The card tilts toward the pointer and its holo glare follows it.
+  const card = $('#result-card');
+  card.addEventListener('pointermove', e => {
+    const b = card.getBoundingClientRect(), x = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y = Math.min(1, Math.max(0, (e.clientY - b.top) / b.height));
+    card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`); card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+    card.style.setProperty('--ry', `${((x - .5) * 14).toFixed(2)}deg`); card.style.setProperty('--rx', `${((.5 - y) * 10).toFixed(2)}deg`);
+  });
+  card.addEventListener('pointerleave', () => { ['--rx', '--ry'].forEach(k => card.style.setProperty(k, '0deg')); card.style.setProperty('--mx', '50%'); card.style.setProperty('--my', '30%'); });
 }
 function showHistory() {
   const dialog = document.createElement('dialog');
