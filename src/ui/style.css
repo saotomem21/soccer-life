@@ -282,8 +282,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .ladder li span small { font-size: 10.5px; color: #8e9ac4; font-weight: 700; }
 .ladder li b { font-family: var(--num); font-size: 20px; }
 .ladder li em { font-style: normal; text-align: center; font-family: var(--num); font-weight: 700; font-size: 15px; letter-spacing: .08em; padding: 2px 0; border-radius: 5px; color: #9aa3c0; border: 1.5px solid #9aa3c055; }
-.ladder li.win em { color: #1a0d02; border-color: transparent; background: linear-gradient(180deg, #ffe58a, #ffc93c); box-shadow: 0 0 12px #ffc93c66; }
-.ladder li.win.in em { animation: stamp .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.ladder li.won em { color: #1a0d02; border-color: transparent; background: linear-gradient(180deg, #ffe58a, #ffc93c); box-shadow: 0 0 12px #ffc93c66; }
+.ladder li.won.in em { animation: stamp .35s cubic-bezier(.2, 1.6, .4, 1) both; }
 .ladder li.lose { border-color: #ff3d5a55; }
 .ladder li.lose em { color: #ff5a72; border-color: #ff3d5a88; }
 @keyframes stamp { from { transform: scale(2); opacity: 0; } }

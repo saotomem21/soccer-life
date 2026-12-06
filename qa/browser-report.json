@@ -48,7 +48,7 @@
         "file": "jfl-first-pro-card.png",
         "width": 1080,
         "height": 1670,
-        "bytes": 784976
+        "bytes": 785124
       }
     },
     {
@@ -75,7 +75,7 @@
     {
       "route": "320px幅・通常速度リール",
       "viewport": "320×740",
-      "spinMilliseconds": 1549
+      "spinMilliseconds": 2447
     },
     {
       "route": "デスクトップ・遊び方ダイアログ",

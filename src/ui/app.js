@@ -424,7 +424,7 @@ function renderTournament() {
       const li = rows[i]; if (!li?.isConnected) return;
       li.classList.add('now'); audio.cupTick(); li.scrollIntoView({ block: 'nearest' }); await w(520); li.classList.remove('now');
       li.querySelector('b').textContent = r.score; li.querySelector('em').textContent = r.win ? 'WIN' : 'LOSE';
-      li.classList.add(r.win ? 'win' : 'lose', 'in');
+      li.classList.add(r.win ? 'won' : 'lose', 'in');
       if (r.win) { audio.win(); const p = center(li.querySelector('em')); fx.burst(p.x, p.y, { count: 10 + i * 4, colors: i >= t.rounds.length - 2 && t.wins >= 4 ? GOLDS : ['#fff', '#9fdcff'], speed: 260, life: .5, gravity: 200 }); await w(230); }
       else { audio.lose(); shake(); await w(500); }
     }
