@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1915">
+  <meta name="description" content="1タップで1年。小さなグラウンドから始まる、あなただけのサッカー人生スロット。">
+  <title>サッカー人生スロット · ONE TAP, ONE YEAR</title>
+  <link rel="icon" href="./assets/ball.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./src/ui/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="./" class="brand" aria-label="サッカー人生スロット ホーム"><img src="./assets/ball.svg" alt="" width="27" height="27"><span>SOCCER <b>LIFE.</b></span></a>
+    <div class="header-actions"><button id="about-button" class="text-button">遊び方</button><button id="sound-button" class="sound-button" aria-pressed="false" aria-label="サウンドをオンにする">SOUND <span>OFF</span></button></div>
+  </header>
+  <main class="layout">
+    <aside class="world-panel" aria-label="ゲーム紹介">
+      <div class="eyebrow"><span class="little-line"></span> ONE TAP. ONE YEAR.</div>
+      <h1>その一蹴が、<br>人生になる。</h1>
+      <p>才能も、出会いも、あの一瞬も。<br>回して、育てて、あなただけの軌跡を。</p>
+      <div class="pitch-scene" aria-hidden="true">
+        <div class="pitch-grid"></div><div class="pitch-lines"><div class="center-circle"></div><div class="center-line"></div><div class="penalty-box"></div><div class="goal-box"></div></div>
+        <svg class="flight-path" viewBox="0 0 500 300"><path d="M65 270 Q190 100 330 120 T436 40"/><circle cx="436" cy="40" r="6"/></svg>
+        <div class="jersey"><svg viewBox="0 0 200 220"><path d="M62 25 L82 15 Q100 33 118 15 L138 25 L185 65 L156 102 L141 88 L145 200 L55 200 L59 88 L44 102 L15 65 Z"/><path class="jersey-seam" d="M82 15 Q100 55 118 15 M59 88 L62 25 M141 88 L138 25"/></svg><span id="jersey-number">08</span><small>YOUR STORY</small></div>
+        <span class="pitch-caption">THE NEXT CHAPTER IS YOURS.</span><span class="pitch-coordinate">35° N / 139° E</span>
+      </div>
+      <div class="world-footer"><span>小さなグラウンドから。</span><span>∞ 通りのフットボール人生</span></div>
+    </aside>
+    <section class="game-shell" aria-label="サッカー人生スロット">
+      <div id="app"></div>
+      <p class="game-footnote">2025 CLUB DATA <span>·</span> FICTIONAL CAREERS</p>
+    </section>
+  </main>
+  <div id="announcement" class="announcement" aria-live="assertive" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="about-dialog">
+    <div class="dialog-head"><span class="eyebrow">THE GAME</span><button class="text-button" id="close-about">閉じる</button></div>
+    <h2>1タップで、1年分の未来。</h2>
+    <p>名前とポジションを決めたら、小学1年からスタート。8つの能力が伸び、その年の出場と活躍が決まります。</p>
+    <ul><li>小6・中3・18歳は、最後の大会へ。</li><li>15歳と18歳、その後の節目で進路を選びます。</li><li>大学は22歳、社会人・JFLは2年ごとにオファーを再判定。32歳まで再挑戦できます。</li><li>初めての国内プロ契約が大当たり。JFLでのプロ契約も含みます。契約後は自動で引退まで進みます。</li></ul>
+    <h3>すべての人生に、ひとつの称号を。</h3>
+    <p>引退後は経歴と成績をカードに。PNGで保存したり、Xの投稿画面を開けます。途中の人生はこのブラウザに自動保存します。</p>
+    <details><summary>確率・順位・クラブについて</summary><p>J1・J2・J3・JFLの所属は2025年が基準です。以降の移籍・昇降格・オファーはすべて架空のシミュレーションです。実在クラブの契約方針を再現したものではありません。</p><p>初プロ契約率の仮目標は生涯で約0.4〜0.6%。JFAの2023年第2種登録153,963人とJリーグ新人研修228人から規模感を参照し、JFL上乗せや進路配分は仮置きしています。現実の個人の確率ではありません。</p><p>同世代順位は51,321人を母数とするゲーム内の推定順位です。到達カテゴリ・その舞台での出場・活躍の累積で評価し、現在の実在選手と比較しません。</p><p>大会の個人成績は年のリーグ・練習試合成績とは別集計です。</p><a href="./docs/DESIGN.md" target="_blank" rel="noopener">設計・出典・調整項目を読む</a></details>
+  </dialog>
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>

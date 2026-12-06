@@ -1,0 +1,5 @@
+node_modules/
+qa/*.png
+qa/*.json
+!qa/browser-report.json
+.DS_Store

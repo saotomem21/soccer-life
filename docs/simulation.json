@@ -1,0 +1,77 @@
+{
+  "n": 20000,
+  "policy": "best youth offer; accept pro; otherwise university → JFL → corporate → retire at limit",
+  "firstPro": 100,
+  "rate": 0.005,
+  "byRoute": {
+    "university": 39,
+    "jfl": 47,
+    "local": 3,
+    "corporate": 10,
+    "elite": 1
+  },
+  "byFirstCategory": {
+    "J3": 50,
+    "J2": 26,
+    "JFL": 11,
+    "J1": 13
+  },
+  "college": 19996,
+  "jfl": 10155,
+  "overseas": 0,
+  "national": 1,
+  "seeds": {
+    "jflAmateur": 2,
+    "university": 442,
+    "jfl": 463,
+    "local": 923,
+    "corporate": 2048,
+    "elite": 19573
+  },
+  "scoreQuantiles": [
+    [
+      0,
+      280
+    ],
+    [
+      0.1,
+      446
+    ],
+    [
+      0.3,
+      561
+    ],
+    [
+      0.5,
+      1022
+    ],
+    [
+      0.7,
+      1360
+    ],
+    [
+      0.9,
+      1912
+    ],
+    [
+      0.95,
+      2215
+    ],
+    [
+      0.99,
+      2851
+    ],
+    [
+      0.995,
+      3184
+    ],
+    [
+      0.999,
+      5827
+    ],
+    [
+      1,
+      12462
+    ]
+  ]
+}

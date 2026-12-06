@@ -1,0 +1,86 @@
+{
+  "browser": "158.0.8127.108",
+  "reports": [
+    {
+      "route": "通常18歳引退・再読み込み・PNG保存・X投稿画面",
+      "seed": 3,
+      "seasons": 12,
+      "png": {
+        "file": "mobile-result-card.png",
+        "width": 1080,
+        "height": 1550,
+        "bytes": 1081598
+      },
+      "audioStates": [
+        "running"
+      ]
+    },
+    {
+      "route": "大学4年→22歳で初プロ→自動引退",
+      "seed": 775,
+      "firstPro": {
+        "age": 22,
+        "clubId": "j3-13",
+        "name": "奈良クラブ",
+        "category": "J3",
+        "from": "university"
+      },
+      "retirement": 39,
+      "png": {
+        "file": "university-pro-card.png",
+        "width": 1080,
+        "height": 1550,
+        "bytes": 1103608
+      }
+    },
+    {
+      "route": "強豪校→大学→JFLで22歳初プロ→31歳引退",
+      "seed": 2345,
+      "firstPro": {
+        "age": 22,
+        "clubId": "jfl-2",
+        "name": "いわてグルージャ盛岡",
+        "category": "JFL",
+        "from": "university"
+      },
+      "retirement": 31,
+      "png": {
+        "file": "jfl-first-pro-card.png",
+        "width": 1080,
+        "height": 1550,
+        "bytes": 1116004
+      }
+    },
+    {
+      "route": "JFLアマチュア加入→2年継続→再オファー→引退",
+      "seed": 2,
+      "retirement": 24,
+      "firstPro": null
+    },
+    {
+      "route": "18歳初プロ→昇降格・移籍→自動引退",
+      "seed": 923,
+      "retirement": 34,
+      "proSeasons": 16,
+      "events": [
+        "relegation",
+        "transfer",
+        "transfer",
+        "transfer",
+        "transfer",
+        "promotion",
+        "relegation"
+      ]
+    },
+    {
+      "route": "320px幅・通常速度リール",
+      "viewport": "320×740",
+      "spinMilliseconds": 1313
+    },
+    {
+      "route": "デスクトップ・遊び方ダイアログ",
+      "viewport": "1440×1000"
+    }
+  ],
+  "errors": []
+}
